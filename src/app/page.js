@@ -16,19 +16,24 @@ import {
   actualizarUsuario,
   eliminarUsuario,
 } from "@/lib/usuarios";
+import Navbar from "@/components/Navbar"; // <-- Importa el Navbar
+
 export default function HomePage() {
   const [usuarios, setUsuarios] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
   // Estados para modales
   const [modalFormulario, setModalFormulario] = useState(false);
   const [modalConfirmacion, setModalConfirmacion] = useState(false);
   const [usuarioEditando, setUsuarioEditando] = useState(null);
   const [usuarioEliminando, setUsuarioEliminando] = useState(null);
+
   // Cargar usuarios al montar el componente
   useEffect(() => {
     cargarUsuarios();
   }, []);
+
   const cargarUsuarios = async () => {
     setIsLoading(true);
     const { data, error } = await obtenerUsuarios();
@@ -39,23 +44,32 @@ export default function HomePage() {
     }
     setIsLoading(false);
   };
+
   const handleNuevoUsuario = () => {
     setUsuarioEditando(null);
     setModalFormulario(true);
   };
+
   const handleEditarUsuario = (usuario) => {
     setUsuarioEditando(usuario);
     setModalFormulario(true);
   };
+
   const handleEliminarUsuario = (usuario) => {
     setUsuarioEliminando(usuario);
     setModalConfirmacion(true);
   };
+
   const handleSubmitFormulario = async (datosUsuario) => {
     setIsSubmitting(true);
     let result;
     if (usuarioEditando) {
-      result = await actualizarUsuario(usuarioEditando.id, datosUsuario);
+      // Si el password está vacío, no lo envíes para no sobreescribirlo
+      const datosActualizados = { ...datosUsuario };
+      if (!datosActualizados.password) {
+        delete datosActualizados.password;
+      }
+      result = await actualizarUsuario(usuarioEditando.id, datosActualizados);
     } else {
       result = await crearUsuario(datosUsuario);
     }
@@ -76,6 +90,7 @@ export default function HomePage() {
     }
     setIsSubmitting(false);
   };
+
   const handleConfirmarEliminacion = async () => {
     if (!usuarioEliminando) return;
     setIsSubmitting(true);
@@ -90,21 +105,25 @@ export default function HomePage() {
     }
     setIsSubmitting(false);
   };
+
   const cerrarModalFormulario = () => {
     if (!isSubmitting) {
       setModalFormulario(false);
       setUsuarioEditando(null);
     }
   };
+
   const cerrarModalConfirmacion = () => {
     if (!isSubmitting) {
       setModalConfirmacion(false);
       setUsuarioEliminando(null);
     }
   };
+
   return (
     <main className="container mx-auto py-8 px-4">
-      <div className="space-y-6">
+      <Navbar /> {/* <-- Agrega el Navbar aquí */}
+      <div className="space-y-6 pt-20">
         <div className="text-center">
           <h1 className="text-3xl font-bold tracking-tight">
             Gestión de Usuarios
@@ -145,8 +164,7 @@ export default function HomePage() {
         title="Eliminar Usuario"
         description={
           usuarioEliminando
-            ? `¿Estás seguro de que deseas eliminar a "${usuarioEliminando.nombre}"? Esta acción no se puede
-deshacer.`
+            ? `¿Estás seguro de que deseas eliminar a "${usuarioEliminando.nombre}"? Esta acción no se puede deshacer.`
             : ""
         }
         confirmText="Eliminar"
